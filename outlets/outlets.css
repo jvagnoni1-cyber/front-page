@@ -1,0 +1,97 @@
+/* One block per outlet. Rules start with .o- and the outlet's id. */
+
+/* The Daily Siren: commercial tabloid */
+.o-siren { --accent: #c8171e; --paper: #fff; --body: "Franklin", Arial, sans-serif; --label: "Franklin", Arial, sans-serif; --pad: 24px; --gap: 16px; }
+.o-siren .np-strip { background: #ffdf2b; color: #111; }
+.o-siren .np-mast { background: var(--accent); color: #fff; }
+.o-siren .np-mast-name { padding: 10px var(--pad) 8px; font: 400 161px/1 "Anton", Impact, sans-serif; text-transform: uppercase; white-space: nowrap; }
+.o-siren .m-the { color: #ffdf2b; }
+.o-siren .np-dateline { background: #111; padding: 8px var(--pad); font-weight: 600; }
+.o-siren .np-sub { font-weight: 800; }
+.o-siren .np-caption { font-weight: 600; }
+.o-siren .np-opening > p:nth-of-type(2) { font-weight: 700; }
+.o-siren .np-byline { color: var(--accent); }
+.o-siren .np-more { background: var(--accent); color: #fff; padding: 5px 9px; width: fit-content; }
+.o-siren .np-quote { background: #111; color: #fff; padding: 16px 16px 14px; }
+.o-siren .np-quote blockquote { font-weight: 800; }
+.o-siren .np-facts { background: #ffdf2b; padding: 13px 15px 14px; }
+.o-siren .np-facts h2 { font: 400 1.9em/1.1 "Anton", Impact, sans-serif; }
+.o-siren .np-c2 > *, .o-siren .np-c3 > .np-facts { flex: 1 1 auto; }
+.o-siren.l-busy .np-second .np-photo { border: 5px solid #111; }
+
+/* The Southern Meridian: commercial broadsheet */
+.o-meridian { --accent: #1c3557; --paper: #fbfaf5; --quote: "Source Serif", Georgia, serif; --pad: 40px; --gap: 28px; }
+.o-meridian .np-strip { color: var(--accent); border-bottom: 1px solid var(--ink); margin: 0 var(--pad); padding: 11px 0 9px; font-weight: 600; font-size: 16px; }
+.o-meridian .np-mast { padding: 20px var(--pad) 0; text-align: center; }
+.o-meridian .np-mast-name { font: 700 91px/1 "Unifraktur Cook", serif; white-space: nowrap; }
+.o-meridian .np-dateline { margin-top: 14px; padding: 8px 0; border-top: 1px solid var(--ink); border-bottom: 3px double var(--ink); }
+.o-meridian .np-sub { font: italic 400 28px/1.25 var(--body); }
+.o-meridian .np-over .np-sub { background: var(--paper); color: var(--ink); }
+.o-meridian .np-caption { font: italic 400 17px/1.3 var(--body); }
+.o-meridian .np-byline { color: var(--accent); }
+.o-meridian .np-cap { float: left; font: 700 3.75em/0.8 "Caslon Condensed", Georgia, serif; padding: 0.07em 0.08em 0 0; }
+.o-meridian .np-quote { border-top: 1px solid var(--ink); border-bottom: 1px solid var(--ink); padding: 14px 0; }
+.o-meridian .np-quote blockquote { font-weight: 400; }
+.o-meridian .np-facts { border-top: 3px double var(--ink); padding-top: 10px; }
+.o-meridian .np-facts h2 { font: 700 1.5em/1.2 "Caslon Condensed", Georgia, serif; }
+.o-meridian.l-story .np-row { flex-direction: row-reverse; }
+.o-meridian.l-story .np-left { border-left: 1px solid var(--ink); padding-left: var(--gap); }
+.o-meridian.l-poster .np-hero { margin: 16px var(--pad) 0; }
+.o-meridian .np-inside { border-top-width: 1px; }
+.o-meridian .np-inside h2 { font: 700 23px/1.2 "Caslon Condensed", Georgia, serif; }
+
+/* Commons News: public broadcaster */
+.o-commons { --accent: #00606b; --paper: #fff; --body: "Franklin", Arial, sans-serif; --label: "Franklin", Arial, sans-serif; --pad: 44px; --gap: 32px; }
+.o-commons .np-strip { background: #e3eeee; color: #00434b; font-weight: 600; font-size: 16px; }
+.o-commons .np-mast { position: relative; padding: 24px var(--pad) 0; }
+.o-commons .np-mast-name { display: flex; align-items: center; gap: 0.2em; color: var(--accent); font: 800 70px/1 "Franklin", Arial, sans-serif; letter-spacing: -0.035em; }
+.o-commons .m-the { font-weight: 300; }
+.o-commons .m-mark { width: 0.86em; height: 0.86em; border: 0.2em solid var(--accent); border-radius: 50%; border-right-color: #e0a100; }
+.o-commons .np-dateline { border-top: 4px solid var(--accent); margin-top: 18px; padding: 10px 0 0; }
+.o-commons .np-sub { font-weight: 400; font-size: 26px; }
+.o-commons .np-over .np-sub { background: #fff; color: #111; }
+.o-commons .np-caption { font-weight: 400; color: #444; }
+.o-commons .np-byline { color: var(--accent); }
+.o-commons .np-more { color: var(--accent); text-decoration: underline; }
+.o-commons .np-quote blockquote { font-weight: 300; font-size: calc(28px * var(--fit)); color: var(--accent); }
+.o-commons .np-facts { background: #e3eeee; padding: 15px 18px 16px; }
+.o-commons .np-facts li + li { border-top-color: #8fb3b5; }
+.o-commons.l-poster .np-hero { margin: 14px var(--pad) 0; }
+.o-commons .np-inside { border-top-color: var(--accent); }
+
+/* Loudhailer: independent */
+.o-loudhailer { --accent: #ff6a1a; --paper: #f1f0ec; --body: "Source Serif", Georgia, serif; --quote: "Archivo Black", Arial, sans-serif; --pad: 28px; --gap: 20px; }
+.o-loudhailer .np-strip { background: #111; color: #fff; }
+.o-loudhailer .np-mast { background: var(--accent); border-bottom: 9px solid #111; }
+.o-loudhailer .np-mast-name { padding: 8px var(--pad) 0; font: 400 158px/1 "Archivo Black", Arial, sans-serif; letter-spacing: -0.065em; text-transform: lowercase; white-space: nowrap; }
+.o-loudhailer .np-dateline { padding: 9px var(--pad) 11px; font-weight: 700; font-size: 17px; }
+.o-loudhailer .np-sub { font-weight: 800; }
+.o-loudhailer .np-caption { font-weight: 600; border-left: 14px solid var(--accent); padding-left: 9px; }
+.o-loudhailer .np-more { background: #111; color: #fff; padding: 6px 10px; width: fit-content; }
+.o-loudhailer .np-quote { border: 5px solid #111; background: #fff; padding: 15px 16px 14px; }
+.o-loudhailer .np-quote blockquote { font-weight: 400; font-size: calc(23px * var(--fit)); letter-spacing: -0.015em; }
+.o-loudhailer .np-facts { background: var(--accent); padding: 14px 17px 16px; font-weight: 500; }
+.o-loudhailer .np-facts h2 { font: 400 1.6em/1.1 "Archivo Black", Arial, sans-serif; }
+.o-loudhailer.l-story .np-row { flex-direction: row-reverse; }
+.o-loudhailer.l-busy .np-row { flex-direction: row-reverse; }
+.o-loudhailer .np-second .np-photo { border: 5px solid #111; }
+.o-loudhailer .np-inside { border-top: 9px solid #111; }
+
+/* The Port Ansell Noticeboard: community page, photocopied on blue paper */
+.o-noticeboard { --accent: #111; --paper: #d5e5f0; --body: "Courier Prime", Courier, monospace; --label: "Courier Prime", Courier, monospace; --quote: "Source Serif", Georgia, serif; --pad: 38px; --gap: 22px; }
+.o-noticeboard .np-strip { border: 2px dashed #111; margin: 18px var(--pad) 0; padding: 8px 14px 6px; }
+.o-noticeboard .np-mast { margin: 24px var(--pad) 0; border: 6px double #111; padding: 13px 18px 9px; text-align: center; }
+.o-noticeboard .np-mast-name { font: italic 800 78px/0.98 "Source Serif", Georgia, serif; }
+.o-noticeboard .m-the { display: block; font-size: 32px; line-height: 1.1; font-weight: 600; }
+.o-noticeboard .np-dateline { margin-top: 12px; font-weight: 700; font-size: 17px; }
+.o-noticeboard .np-headline { text-align: center; }
+.o-noticeboard .np-sub { font: 700 25px/1.25 var(--label); text-align: center; text-decoration: underline; text-underline-offset: 5px; }
+.o-noticeboard .np-over .np-sub { text-decoration: none; }
+.o-noticeboard .np-photo { border: 3px solid #111; }
+.o-noticeboard .np-caption { font-weight: 400; font-size: 17px; text-align: center; }
+.o-noticeboard .np-quote { border: 2px solid #111; padding: 14px 15px 12px; }
+.o-noticeboard .np-quote blockquote { font-weight: 600; font-style: italic; }
+.o-noticeboard .np-facts { border: 3px dashed #111; padding: 13px 16px 12px; }
+.o-noticeboard .np-facts h2 { text-decoration: underline; text-underline-offset: 4px; }
+.o-noticeboard.l-poster .np-hero { margin: 16px var(--pad) 0; }
+.o-noticeboard .np-inside { border: 2px solid #111; padding: 10px 14px 6px; }
