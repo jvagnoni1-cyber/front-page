@@ -1,5 +1,5 @@
-// The editing forms on the docket, one per part of the page.
-// Each returns { node, refresh? }. `ctx` gives them the work, the story and a change() to call after an edit.
+// The left-hand panel, one form per step. Each returns { node, refresh? }.
+// ctx: the work, the story, the part to open, change() to call after an edit, and pool() for a set of cards to pick from.
 (function (FP) {
   'use strict';
   const el = FP.el;
@@ -29,6 +29,17 @@
     return el('label.field', {}, el('span', {}, label), t);
   };
 
+  // Fine-tuning stays folded away. A fold left open stays open for the rest of the session.
+  const opened = {};
+  const fold = (key, label, open, ...kids) => {
+    const d = el('details.more', { open: open || opened[key] }, el('summary', {}, label), el('div.more-in', {}, ...kids));
+    d.addEventListener('toggle', () => { opened[key] = d.open; });
+    return d;
+  };
+  // Main / second switch for photos and quotes
+  const slots = (id, options, select) => el('div.slots', { role: 'group', 'aria-label': 'Which one' }, options.map(([slot, label]) =>
+    el('button.slot', { type: 'button', 'data-id': slot, 'aria-pressed': String(slot === id), onclick: () => select(slot, true) }, label)));
+
   E.layout = ({ work, change }) => {
     const draw = { // small wireframes: photo grey, headline black, text lines
       poster: '<rect x="3" y="3" width="54" height="8"/><rect class="p" x="3" y="13" width="54" height="46"/><rect x="7" y="47" width="46" height="8"/><path d="M3 64h25M3 68h25M3 72h25M32 64h25M32 68h25M32 72h25"/>',
@@ -45,74 +56,55 @@
     return { node };
   };
 
-  E.headline = ({ work, change }) => {
+  E.headline = ({ work, change, pool, id }) => {
     const h = work.headline, look = () => FP.headlineLook(work);
     const inks = work.layout === 'poster' ? FP.INKS : FP.INKS.filter(i => i[0] !== 'white');
-    const field = area('Write one, or change one from the pile', 3, () => h.text, v => {
+    const field = area('Write one, or start from one of these', 2, () => h.text, v => {
       h.text = v;
       if (!v.trim()) h.from = null;
       change();
     });
     return {
-      node: el('div', {}, field,
-        slider('Size', 0, 100, () => h.size, v => { h.size = v; change(); }),
-        radios('Typeface', 'face', FP.FACES.map(([v, l]) => [v, l, 'span.face-' + v]), () => look().face, v => { h.face = v; change(); }, 'faces'),
-        radios('Colour', 'ink', inks.map(([v, l]) => [v, l, 'span.swatch.ink-' + v]), () => look().ink, v => { h.ink = v; change(); }, 'inks'),
-        work.layout === 'poster' && radios('Position', 'place', [['top', 'Top'], ['bottom', 'Bottom']], () => h.place, v => { h.place = v; change(); }, 'choice')),
+      node: el('div', {}, field, pool('h', 'headline', 2),
+        fold('style', 'Size, typeface and colour', false,
+          slider('Size', 0, 100, () => h.size, v => { h.size = v; change(); }),
+          radios('Typeface', 'face', FP.FACES.map(([v, l]) => [v, l, 'span.face-' + v]), () => look().face, v => { h.face = v; change(); }, 'faces'),
+          radios('Colour', 'ink', inks.map(([v, l]) => [v, l, 'span.swatch.ink-' + v]), () => look().ink, v => { h.ink = v; change(); }, 'inks'),
+          work.layout === 'poster' && radios('Position', 'place', [['top', 'Top'], ['bottom', 'Bottom']], () => h.place, v => { h.place = v; change(); }, 'choice')),
+        fold('sub', 'Subheading', id === 'sub' || !!work.sub.trim(),
+          area('Smaller line under the headline', 2, () => work.sub, v => { work.sub = v; change(); }, { 'data-for': 'sub' }))),
       refresh() { const t = field.querySelector('textarea'); if (t.value !== h.text) t.value = h.text; }
     };
   };
 
-  E.sub = ({ work, change }) => ({ node: area('Subheading', 3, () => work.sub, v => { work.sub = v; change(); }) });
-
-  E.caption1 = ({ work, change }) => ({ node: area('Caption for the main photo', 3, () => work.caption1, v => { work.caption1 = v; change(); }) });
-
-  E.opening = ({ work, change }) => {
+  E.opening = ({ work, story, change }) => {
     const count = el('p.count', { id: 'count' });
     const sync = () => {
       const n = FP.words(work.opening).length;
-      count.textContent = `${n} ${n === 1 ? 'word' : 'words'}. ` + (n < 40 ? `${40 - n} to go.` : n > 80 ? `${n - 80} over.` : '40 to 80 needed.');
-      count.classList.toggle('is-short', n < 40 || n > 80);
+      count.textContent = `${n} ${n === 1 ? 'word' : 'words'}` + (n < 40 ? `, ${40 - n} to go` : n > 80 ? `, ${n - 80} over` : '');
+      count.classList.toggle('is-short', n > 80);
     };
     sync();
+    const facts = work.order.filter(i => i[0] === 'f' && story.facts[i.slice(1)]);
     return {
-      node: el('div', {}, area('Opening paragraph, 40 to 80 words', 10, () => work.opening, v => { work.opening = v; sync(); change(); }, { 'aria-describedby': 'count' }), count,
-        el('p.note', {}, 'Used a fact here? Mark it \u201cIn my text\u201d in the pile.'))
+      node: el('div', {}, area('Write 40 to 80 words', 8, () => work.opening, v => { work.opening = v; sync(); change(); }, { 'aria-describedby': 'count' }), count,
+        el('div.ref', {}, el('h3', {}, 'The facts'), el('ul', {}, facts.map(i => el('li', {}, story.facts[i.slice(1)])))))
     };
   };
 
-  E.facts = ({ work, story, change, pick }) => {
-    const list = el('ol.fact-list');
-    const draw = focus => {
-      list.replaceChildren(...work.factBox.map((f, i) => {
-        const move = by => () => {
-          const b = work.factBox; b.splice(i + by, 0, b.splice(i, 1)[0]);
-          change(); draw([i + by, by < 0 ? 'up' : 'down']);
-        };
-        return el('li', {}, el('span', {}, story.facts[f]), el('div.pair', {},
-          button('Up', move(-1), { 'data-k': 'up', disabled: i === 0, 'aria-label': `Move fact ${i + 1} up` }),
-          button('Down', move(1), { 'data-k': 'down', disabled: i === work.factBox.length - 1, 'aria-label': `Move fact ${i + 1} down` }),
-          button('Take out', () => { pick('f' + f, 'facts'); }, { 'aria-label': `Take out fact ${i + 1}` })));
-      }));
-      if (!work.factBox.length) list.replaceChildren(el('li.none', {}, 'Empty. Add facts from the pile. Up to 5.'));
-      if (focus) {
-        const row = list.children[focus[0]];
-        (row.querySelector(`[data-k=${focus[1]}]:not(:disabled)`) || row.querySelector('button:not(:disabled)')).focus();
-      }
-    };
-    draw();
-    return { node: list, refresh: () => { if (list.querySelectorAll('li:not(.none)').length !== work.factBox.length) draw(); } };
-  };
+  E.facts = ({ pool }) => ({ node: el('div', {}, el('p.note', {}, 'Optional. Pick up to 5.'), pool('f', 'facts', 1)) });
 
   // ---- Photos ----
-  const photoEditor = slot => ({ work, story, change, clear, frameShape }) => {
-    const s = work[slot];
-    if (!s) return { node: el('p.note', {}, 'Empty. Pick a photo from the pile.') };
+  E.photos = ({ work, story, change, clear, frameShape, pool, id, choosing, choose, select }) => {
+    const slot = id === 'photo2' ? 'photo2' : 'photo1', n = slot === 'photo1' ? 1 : 2, s = work[slot];
+    const which = (work.photo1 || n === 2) && slots(slot, [['photo1', 'Main photo'], ['photo2', 'Second photo']], select);
+    if (!s || choosing) return { node: el('div', {}, which,
+      el('p.note', {}, n === 1 ? 'Pick the main photo.' : 'Optional. Pick a second photo.'), pool('p', slot, 2),
+      s && button('Keep the one you had', () => choose(false))) };
     const p = story.photos[s.index];
-    const n = slot === 'photo1' ? 1 : 2;
-    const caption = n === 2 && area('Caption', 2, () => work.caption2, v => { work.caption2 = v; change(); });
+    const caption = area('Caption', 2, () => work['caption' + n], v => { work['caption' + n] = v; change(); }, { 'data-for': 'caption' + n });
 
-    const W = 298, H = Math.min(260, W * p.h / p.w), scale = Math.min(W / p.w, H / p.h), w = p.w * scale, h = p.h * scale;
+    const W = 380, H = Math.min(270, W * p.h / p.w), scale = Math.min(W / p.w, H / p.h), w = p.w * scale, h = p.h * scale;
     const img = el('img', { src: p.url, alt: '', draggable: false });
     const box = el('div.crop-box', { tabindex: 0, role: 'group', 'aria-label': 'Crop. Arrow keys move it, plus and minus change how tight it is.' },
       ['nw', 'ne', 'sw', 'se'].map(c => el('i.' + c)));
@@ -168,24 +160,23 @@
     const bw = toggle('Black and white', () => s.bw, v => { s.bw = v; change(); });
     refresh();
     return {
-      node: el('div', {}, p.missing ? el('p.note', {}, `Missing: ${p.file}`) : stage, sliders,
-        el('div.pair', {}, flip, bw),
-        el('div.pair', {},
-          button('Undo changes', () => {
+      node: el('div', {}, which, p.missing ? el('p.note', {}, `Missing: ${p.file}`) : stage, caption,
+        fold('photo', 'Crop, size and tone', false, sliders,
+          el('div.pair', {}, flip, bw, button('Undo changes', () => {
             Object.assign(s, FP.newPhoto(s.index, s.size, p.h > p.w)); flip.setAttribute('aria-pressed', 'false'); bw.setAttribute('aria-pressed', 'false'); change();
-          }),
-          button('Take off page', () => clear(slot))),
-        caption),
+          }))),
+        el('div.pair', {}, button('Change photo', () => choose(true)), n === 2 && button('Take off page', () => clear(slot)))),
       refresh
     };
   };
-  E.photo1 = photoEditor('photo1');
-  E.photo2 = photoEditor('photo2');
 
   // ---- Quotes: every word is a switch. Words can be cut and put back, nothing else ----
-  const quoteEditor = slot => ({ work, story, change, clear }) => {
-    const q = work[slot];
-    if (!q) return { node: el('p.note', {}, 'Empty. Pick a quote from the pile.') };
+  E.quotes = ({ work, story, change, clear, pool, id, choosing, choose, select }) => {
+    const slot = id === 'quote2' ? 'quote2' : 'quote1', q = work[slot];
+    const which = (work.quote1 || slot === 'quote2') && slots(slot, [['quote1', 'First quote'], ['quote2', 'Second quote']], select);
+    if (!q || choosing) return { node: el('div', {}, which,
+      el('p.note', {}, slot === 'quote1' ? 'Pick a quote.' : 'Optional. Pick a second quote.'), pool('q', slot, 2),
+      q && button('Keep the one you had', () => choose(false))) };
     const src = story.quotes[q.index], tokens = FP.words(src.text);
     const isCut = i => q.cut.includes(i);
     const setCut = (i, on) => {
@@ -225,12 +216,10 @@
     sync();
     const dots = el('input', { type: 'checkbox', checked: q.dots, onchange: () => { q.dots = dots.checked; change(); } });
     return {
-      node: el('div', {}, el('p.who', {}, el('b', {}, src.name), src.role ? ', ' + src.role : ''),
-        el('p.note', {}, 'Click or drag across words to cut them. Again to put them back.'), wrap,
+      node: el('div', {}, which, el('p.note', {}, 'Click or drag across words to cut them. Again to put them back.'), wrap,
+        el('p.who', {}, el('b', {}, src.name), src.role ? ', ' + src.role : ''),
         el('label.check', {}, dots, ' Show cuts with \u201c...\u201d'),
-        el('div.pair', {}, button('Put it all back', () => { q.cut = []; sync(); change(); }), button('Take off page', () => clear(slot))))
+        el('div.pair', {}, button('Put it all back', () => { q.cut = []; sync(); change(); }), button('Change quote', () => choose(true)), slot === 'quote2' && button('Take off page', () => clear(slot))))
     };
   };
-  E.quote1 = quoteEditor('quote1');
-  E.quote2 = quoteEditor('quote2');
 })(window.frontPage);

@@ -13,6 +13,7 @@
 .press .page-holder { box-shadow: 0 0 0 1px #000; }
 .press-nav { display: flex; flex-wrap: wrap; gap: 8px; padding: 20px 20px 12px 4px; }
 .press .btn { border-color: #fff; }
+.press-words .menu-list, .press-floor .menu-list, .press-page .menu-list { right: 0; }
 .press .btn:not(:hover, [aria-pressed="true"]) { border-color: #26292a; }
 .press-nav .btn[aria-pressed="true"] { background: #26292a; color: #fff; }
 .press-panel { padding: 10px 20px 40px 4px; overflow-y: auto; min-height: 0; }
@@ -22,6 +23,8 @@
 .press-page .stand { height: 100vh; display: grid; justify-content: center; }
 .press-page .stand.is-closer { overflow-y: auto; padding-right: 190px; }
 .press-page .press-nav { position: fixed; right: 0; top: 0; flex-direction: column; align-items: stretch; width: 172px; }
+.press-page .menu > .btn { width: 100%; }
+.press-page .page-holder { cursor: zoom-in; } .press-page .is-closer .page-holder { cursor: zoom-out; }
 .press-page .press-panel { display: none; }
 
 /* Class words, then the private line beside them */

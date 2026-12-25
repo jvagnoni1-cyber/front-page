@@ -98,6 +98,14 @@
     FP.store.setOpen(work.id);
     ui = { holder: el('div.page-holder'), nav: el('nav.press-nav', { 'aria-label': 'Printed page' }), panel: el('section.press-panel') };
     ui.stand = el('div.stand', {}, ui.holder);
+    ui.menu = FP.menu('More', () => [
+      work.print.step === 'page' && [closer ? 'Whole page' : 'Closer', zoom],
+      !document.fullscreenElement && document.fullscreenEnabled && ['Fullscreen', FP.goFullscreen],
+      ['Save picture', button => FP.savePng(work, button)],
+      ['Save project', () => FP.saveProject(work)],
+      ['All pages', leave]
+    ]);
+    ui.holder.addEventListener('click', () => { if (work.print.step === 'page') zoom(); });
     const app = document.getElementById('app');
     app.replaceChildren(ui.stand, ui.nav, ui.panel);
     FP.drawPage(ui.holder, work);
@@ -130,17 +138,15 @@
     (ui.panel.querySelector('input') || ui.nav.querySelector('[aria-pressed="true"]')).focus();
   }
 
+  function zoom() { closer = !closer; size(); ui.stand.scrollTop = 0; }
+
   function drawNav() {
     const step = work.print.step, tab = (id, label) =>
       el('button.btn', { type: 'button', 'data-k': id, 'aria-pressed': String(step === id), onclick: () => show(id) }, label);
     const had = ui.nav.contains(document.activeElement) && document.activeElement.dataset.k;
     ui.nav.replaceChildren(...[
       tab('page', 'The page'), tab('words', 'Class words'), work.print.revealed && tab('floor', 'Left on the floor'),
-      step === 'page' && el('button.btn', { type: 'button', 'data-k': 'closer', 'aria-pressed': String(closer), onclick: () => { closer = !closer; drawNav(); size(); ui.stand.scrollTop = 0; } }, 'Closer'),
-      !document.fullscreenElement && document.fullscreenEnabled && el('button.btn', { type: 'button', 'data-k': 'full', onclick: FP.goFullscreen }, 'Fullscreen'),
-      el('button.btn', { type: 'button', 'data-k': 'png', onclick: e => FP.savePng(work, e.currentTarget) }, 'Save picture'),
-      el('button.btn', { type: 'button', 'data-k': 'file', onclick: () => FP.saveProject(work) }, 'Save project'),
-      el('button.btn', { type: 'button', 'data-k': 'done', onclick: leave }, 'All pages')
+      ui.menu
     ].filter(Boolean));
     if (had) (ui.nav.querySelector(`[data-k=${had}]`) || ui.nav.firstChild).focus();
   }

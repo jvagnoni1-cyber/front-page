@@ -1,54 +1,61 @@
-// The desk: the pile of material on the left, the page in the middle, the docket on the right.
+// The desk: what you are working on at the left, the page at the right.
 (function (FP) {
   'use strict';
   const el = FP.el;
-  const PARTS = [
-    ['layout', 'Layout', 1], ['headline', 'Headline', 1], ['photo1', 'Main photo', 1], ['caption1', 'Caption', 1], ['quote1', 'Quote', 1], ['opening', 'Opening', 1],
-    ['photo2', 'Second photo', 0], ['quote2', 'Second quote', 0], ['sub', 'Subheading', 0], ['facts', 'Fact box', 0]
+  // Six steps. Each covers one or more parts of the page.
+  const STEPS = [
+    ['layout', 'Layout', ['layout']], ['headline', 'Headline', ['headline', 'sub']], ['photos', 'Photos', ['photo1', 'caption1', 'photo2']],
+    ['quotes', 'Quotes', ['quote1', 'quote2']], ['opening', 'Opening', ['opening']], ['facts', 'Fact box', ['facts']]
   ];
-  const KINDS = [['all', 'Everything'], ['p', 'Photos'], ['f', 'Facts'], ['q', 'Quotes'], ['h', 'Headlines']];
-  const PILE_FOR = { headline: 'h', photo1: 'p', photo2: 'p', quote1: 'q', quote2: 'q', opening: 'f', facts: 'f' };
-  const MAX_FACTS = 5;
+  const DONE = { layout: ['layout'], headline: ['headline'], photos: ['photo1', 'caption1'], quotes: ['quote1'], opening: ['opening'], facts: ['facts'] };
+  const NAMES = { headline: 'Headline', photo1: 'Main photo', photo2: 'Second photo', quote1: 'Quote', quote2: 'Second quote', facts: 'Fact box' };
+  const MAX_FACTS = 5, FULL_CLOCK = 15 * 60 * 1000;
   const say = text => { document.getElementById('say').textContent = text; };
+  const stepOf = id => STEPS.find(s => s[2].includes(id));
+  const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  let work, story, selected, filter, editor, ui, saveTimer, drawQueued, clockTimer, overset;
+  let work, story, selected, choosing, editor, ui, saveTimer, drawQueued, clockTimer, overset;
 
   FP.showDesk = function (w) {
-    work = w; story = FP.stories[w.storyId]; selected = 'layout'; filter = 'all';
+    work = w; story = FP.stories[w.storyId]; choosing = false;
     FP.store.setOpen(work.id);
-    const outlet = FP.outlet(work.outletId);
 
     ui = {
-      saved: el('span.saved'), clock: el('div.clock'),
-      pile: el('div.pile-cards'), tabs: el('div.tabs', { role: 'group', 'aria-label': 'Show in the pile' }),
-      holder: el('div.page-holder'), notice: el('p.notice', { role: 'status' }),
-      parts: el('div.parts'), form: el('div.form')
+      saved: el('span.saved', { role: 'status' }), clock: el('div.clock', { hidden: true }),
+      steps: el('nav.steps', { 'aria-label': 'Steps' }), form: el('div.form'), foot: el('div.form-foot'),
+      holder: el('div.page-holder'), notice: el('p.notice', { role: 'status', hidden: true })
     };
-    ui.mat = el('div.mat', {}, ui.holder);
+    ui.mat = el('div.mat', {}, ui.holder, ui.notice);
 
     const app = document.getElementById('app');
     app.className = 'desk';
     app.replaceChildren(
       el('header.bar', {},
         el('button.btn', { type: 'button', onclick: () => { leave(); FP.showStart(); } }, 'All pages'),
-        el('p.job', {}, el('b', {}, story.title), ' ', outlet.name),
-        ui.clock, ui.saved,
-        el('button.btn', { type: 'button', onclick: showLine }, 'My line'),
-        el('button.btn', { type: 'button', onclick: () => { saveNow(); FP.saveProject(work); } }, 'Save project'),
-        el('button.btn', { type: 'button', onclick: () => FP.askDelete(work, () => { leave(false); FP.showStart(); }) }, 'Delete my work')),
-      el('section.pile', { 'aria-label': 'The pile' }, ui.tabs, ui.pile),
-      el('section.middle', { 'aria-label': 'Your page' }, ui.mat,
-        el('div.under', {}, ui.notice, el('button.btn', { type: 'button', onclick: lookCloser }, 'Look closer'), el('button.btn.solid', { type: 'button', onclick: print }, 'Print'))),
-      el('section.docket', { 'aria-label': 'Docket' }, ui.parts, ui.form));
+        el('p.job', {}, el('b', {}, story.title), ' ', FP.outlet(work.outletId).name),
+        ui.saved, ui.clock,
+        FP.menu('More', () => [
+          ui.clock.hidden && ['Start 15-minute clock', startClock],
+          ['My line', showLine],
+          ['Save project', () => { saveNow(); FP.saveProject(work); }],
+          ['Delete my work', () => FP.askDelete(work, () => { leave(false); FP.showStart(); }), 'danger']
+        ]),
+        el('button.btn', { type: 'button', onclick: lookCloser }, 'Look closer'),
+        el('button.btn.solid', { type: 'button', onclick: print }, 'Print')),
+      el('section.docket', { 'aria-label': 'Your work' }, ui.steps, ui.form, ui.foot),
+      el('section.middle', { 'aria-label': 'Your page' }, ui.mat));
 
-    for (const [k, label] of KINDS)
-      ui.tabs.append(el('button.tab', { type: 'button', 'data-k': k, onclick: () => setFilter(k) }, label));
-    buildPile(); setFilter('all'); buildParts(); select('layout', false);
-    drawPage(); tickClock(); clockTimer = setInterval(tickClock, 500);
+    for (const [id, label, parts] of STEPS)
+      ui.steps.append(el('button.step', { type: 'button', 'data-id': id, onclick: () => select(parts[0]) }, el('i', { 'aria-hidden': 'true' }), label, el('span.sr-only')));
+    // Pick up at the first step that is not finished
+    const next = STEPS.find(([id]) => id !== 'layout' && !isDone(id));
+    selected = work.headline.text || work.photo1 || work.quote1 || work.opening ? (next || STEPS[1])[2][0] : 'layout';
+    select(selected);
+    tickClock(); clockTimer = setInterval(tickClock, 500);
     showSaved(FP.store.save(work));
     window.addEventListener('resize', drawPage);
     window.addEventListener('pagehide', saveNow);
-    app.querySelector('.bar button').focus();
+    ui.steps.querySelector('[aria-pressed="true"]').focus();
   };
 
   function leave(save = true) {
@@ -59,25 +66,25 @@
   }
 
   // ---- Saving and redrawing ----
-  function showSaved(ok) {
-    ui.saved.textContent = ok ? 'Saved' : 'Not saving. This browser is blocking storage.';
-    ui.saved.classList.toggle('bad', !ok);
-  }
+  function showSaved(ok) { ui.saved.textContent = ok ? '' : 'Not saving. This browser is blocking storage.'; }
   function saveNow() { clearTimeout(saveTimer); saveTimer = null; showSaved(FP.store.save(work)); }
   function change() {
     if (!saveTimer) saveTimer = setTimeout(saveNow, 250);
     if (!drawQueued) { drawQueued = true; requestAnimationFrame(() => { drawQueued = false; if (ui.holder.isConnected) drawPage(); }); }
   }
 
+  let lastLayout;
   function drawPage() {
     const focused = document.activeElement?.closest?.('.page-holder [data-part]')?.dataset.part;
     ({ overset } = FP.drawPage(ui.holder, work, { live: true, selected }));
-    const room = ui.mat.clientHeight - 36, wide = ui.mat.clientWidth - 36;
+    const room = ui.mat.clientHeight - 40, wide = ui.mat.clientWidth - 40;
     FP.scalePage(ui.holder, Math.min(wide, room * FP.PAGE_W / FP.PAGE_H));
+    if (lastLayout && lastLayout !== work.layout && !calm()) ui.holder.animate([{ opacity: 0.3 }, { opacity: 1 }], { duration: 220, easing: 'ease-out' });
+    lastLayout = work.layout;
     if (focused) ui.holder.querySelector(`[data-part=${focused}]`)?.focus({ preventScroll: true });
     const text = overset ? 'Does not fit. Cut some words, shrink the headline or take something off.' : '';
-    if (ui.notice.textContent !== text) ui.notice.textContent = text;
-    syncParts(); syncPile();
+    if (ui.notice.textContent !== text) { ui.notice.textContent = text; ui.notice.hidden = !text; }
+    syncSteps(); syncPool();
     editor?.refresh?.();
   }
 
@@ -87,103 +94,85 @@
     return f && f.clientHeight ? f.clientWidth / f.clientHeight : 1.5;
   }
 
-  // ---- The docket ----
-  function buildParts() {
-    const group = (title, need) => el('div', { role: 'group', 'aria-label': title }, el('h2', {}, title),
-      el('div.part-grid', {}, PARTS.filter(p => p[2] === need).map(([id, label]) =>
-        el('button.part', { type: 'button', 'data-id': id, onclick: () => select(id) }, el('i', { 'aria-hidden': 'true' }), label, el('span.sr-only')))));
-    ui.parts.append(group('Has to be there', 1), group('If you want it', 0));
-  }
-  function syncParts() {
-    ui.parts.querySelectorAll('.part').forEach(b => {
-      const done = FP.has[b.dataset.id](work);
+  // ---- The steps ----
+  const isDone = step => DONE[step].every(id => FP.has[id](work));
+  function syncSteps() {
+    const now = stepOf(selected)[0];
+    ui.steps.querySelectorAll('.step').forEach(b => {
+      const done = isDone(b.dataset.id);
       b.classList.toggle('is-done', done);
-      b.setAttribute('aria-pressed', b.dataset.id === selected);
-      b.lastChild.textContent = done ? ', done' : ', empty';
+      b.setAttribute('aria-pressed', b.dataset.id === now);
+      b.lastChild.textContent = done ? ', done' : '';
     });
   }
-  function select(id, redraw = true) {
+
+  function select(id, focus = false) { choosing = false; open(id, focus); }
+  function open(id, focus) {
     selected = id;
-    const label = PARTS.find(p => p[0] === id)[1];
-    editor = FP.editors[id]({ work, story, change, pick, clear, frameShape });
-    ui.form.replaceChildren(el('h2', {}, label), editor.node);
+    const i = STEPS.indexOf(stepOf(id)), [step, label] = STEPS[i], next = STEPS[i + 1];
+    editor = null;
+    const made = FP.editors[step]({ work, story, id, choosing, change, clear, frameShape, pool, select, choose });
+    ui.form.replaceChildren(el('h2', {}, label), made.node);
     ui.form.scrollTop = 0;
-    if (PILE_FOR[id] && filter !== 'all' && filter !== PILE_FOR[id]) setFilter(PILE_FOR[id]);
-    if (redraw) drawPage(); else syncParts();
+    ui.foot.replaceChildren(next
+      ? el('button.btn', { type: 'button', onclick: () => { select(next[2][0]); ui.steps.children[i + 1].focus(); } }, `Next: ${next[1]}`)
+      : el('button.btn', { type: 'button', onclick: print }, 'Print'));
+    drawPage();
+    editor = made; editor.refresh?.();
+    if (focus) focusPart(id);
   }
-  function clear(slot) { work[slot] = null; saveNow(); select(slot); ui.parts.querySelector(`[data-id=${slot}]`).focus(); }
+  function choose(on) { choosing = on; open(selected, false); (ui.form.querySelector(on ? '.card' : '.crop-box, .word') || ui.form.querySelector('button')).focus(); }
+  function focusPart(id) {
+    for (const q of [`[data-for=${id}]`, '.crop-box', '.word[tabindex="0"]', 'textarea', 'input:checked', '.card', 'button']) {
+      const node = ui.form.querySelector(q);
+      if (node) { node.focus(); return; }
+    }
+  }
+  function clear(slot) { work[slot] = null; saveNow(); select(slot, true); }
 
-  // ---- The pile ----
-  function buildPile() {
-    ui.cards = work.order.filter(id => FP.item(story, id).data).map(card);
-  }
-  function layPile() {
-    ui.pile.replaceChildren(...FP.columns(ui.cards.filter(c => filter === 'all' || c.dataset.item[0] === filter), 2));
-    ui.pile.scrollTop = 0;
-  }
-  function setFilter(k) {
-    filter = k;
-    ui.tabs.querySelectorAll('.tab').forEach(t => t.setAttribute('aria-pressed', t.dataset.k === k));
-    layPile();
-  }
-
-  function card(id) {
-    const { kind, index, data } = FP.item(story, id);
-    const name = { p: `photo ${index + 1}, ${data.needed}`, q: data.name }[kind] || data;
-    const uses = {
-      p: [['Main', 'photo1'], ['Second', 'photo2']], q: [['First', 'quote1'], ['Second', 'quote2']],
-      f: [['Fact box', 'facts'], ['In my text', 'text']], h: [['Use', 'headline']]
-    }[kind];
-    const node = FP.card(story, id, {
-      onPhoto: () => showPhoto(id), props: { draggable: true },
-      foot: el('div.pair', {}, uses.map(([label, slot]) =>
-        el('button.btn.small', { type: 'button', 'data-slot': slot, 'aria-label': `${label}: ${name}`, onclick: () => pick(id, slot) }, label)))
+  // ---- Cards to pick from ----
+  function pool(kind, slot, columns) {
+    const cards = work.order.filter(id => id[0] === kind && FP.item(story, id).data).map(id => {
+      const { index, data } = FP.item(story, id);
+      const card = FP.card(story, id, { tag: 'button', props: {
+        type: 'button', 'data-slot': slot, draggable: true, onclick: () => pick(id, slot), title: kind === 'p' ? data.needed : null,
+        'aria-label': kind === 'p' ? `Photo ${index + 1}, ${data.needed}` : null
+      } });
+      card.addEventListener('dragstart', e => { dragging = { id, slot }; e.dataTransfer.setData('text/plain', id); e.dataTransfer.effectAllowed = 'copy'; });
+      card.addEventListener('dragend', () => { dragging = null; ui.mat.classList.remove('is-target'); });
+      return card;
     });
-    node.addEventListener('dragstart', e => { dragging = id; e.dataTransfer.setData('text/plain', id); e.dataTransfer.effectAllowed = 'copy'; });
-    node.addEventListener('dragend', () => { dragging = null; ui.mat.classList.remove('is-target'); });
-    return node;
+    return el('div.pool', { role: 'group', 'aria-label': 'Pick from these' }, columns > 1 ? FP.columns(cards, columns) : el('div.col', {}, cards));
   }
-
   const inUse = (id, slot) => {
     const i = Number(id.slice(1));
-    if (slot === 'facts') return work.factBox.includes(i);
-    if (slot === 'text') return work.factText.includes(i);
-    if (slot === 'headline') return work.headline.from === i;
-    return work[slot]?.index === i;
+    return slot === 'facts' ? work.factBox.includes(i) : slot === 'headline' ? work.headline.from === i : work[slot]?.index === i;
   };
-  function syncPile() {
-    ui.cards.forEach(c => {
-      let any = false;
-      c.querySelectorAll('[data-slot]').forEach(b => {
-        const on = inUse(c.dataset.item, b.dataset.slot);
-        b.setAttribute('aria-pressed', on); any = any || on;
-        if (b.dataset.slot === 'facts') b.disabled = !on && work.factBox.length >= MAX_FACTS;
-      });
-      c.classList.toggle('is-used', any);
+  function syncPool() {
+    ui.form.querySelectorAll('.card').forEach(c => {
+      const on = inUse(c.dataset.item, c.dataset.slot);
+      c.setAttribute('aria-pressed', on);
+      if (c.dataset.slot === 'facts') c.disabled = !on && work.factBox.length >= MAX_FACTS;
     });
   }
 
-  // Put an item on the page, or take it off if it is already in that spot
   function pick(id, slot) {
-    const i = Number(id.slice(1)), on = inUse(id, slot);
-    if (slot === 'facts' || slot === 'text') {
-      const list = slot === 'facts' ? work.factBox : work.factText;
-      if (on) list.splice(list.indexOf(i), 1); else if (slot === 'text' || list.length < MAX_FACTS) list.push(i);
-      if (slot === 'text') { saveNow(); syncPile(); return; }
+    const i = Number(id.slice(1));
+    let off = false;
+    if (slot === 'facts') {
+      off = work.factBox.includes(i);
+      if (off) work.factBox.splice(work.factBox.indexOf(i), 1); else if (work.factBox.length < MAX_FACTS) work.factBox.push(i);
     } else if (slot === 'headline') {
-      work.headline.from = on ? null : i;
-      work.headline.text = on ? '' : story.headlines[i];
-    } else if (slot.startsWith('photo')) {
-      work[slot] = on ? null : FP.newPhoto(i, work[slot]?.size, story.photos[i].h > story.photos[i].w);
-    } else {
-      work[slot] = on ? null : FP.newQuote(i);
+      work.headline.from = i; work.headline.text = story.headlines[i];
+    } else if (!inUse(id, slot)) {
+      work[slot] = slot.startsWith('photo') ? FP.newPhoto(i, work[slot]?.size, story.photos[i].h > story.photos[i].w) : FP.newQuote(i);
     }
     saveNow();
-    select(slot);
-    say(`${PARTS.find(p => p[0] === slot)[1]} ${on ? 'taken off' : 'on the page'}`);
+    if (slot === 'facts' || slot === 'headline') drawPage(); else select(slot, true);
+    say(`${NAMES[slot]} ${off ? 'taken off' : 'on the page'}`);
   }
 
-  // ---- Dragging from the pile onto the page ----
+  // ---- Dragging a card onto the page does the same as clicking it ----
   let dragging = null;
   document.addEventListener('dragover', e => {
     if (!dragging || !ui || !ui.mat.contains(e.target)) return;
@@ -193,33 +182,22 @@
   document.addEventListener('drop', e => {
     if (!dragging || !ui || !ui.mat.contains(e.target)) return;
     e.preventDefault(); ui.mat.classList.remove('is-target');
-    const id = dragging, over = e.target.closest('[data-part]')?.dataset.part;
-    const slot = {
-      p: over === 'photo2' || over === 'photo1' ? over : work.photo1 ? 'photo2' : 'photo1',
-      q: over === 'quote2' || over === 'quote1' ? over : work.quote1 ? 'quote2' : 'quote1',
-      f: over === 'opening' ? 'text' : 'facts', h: 'headline'
-    }[id[0]];
-    if (!inUse(id, slot)) pick(id, slot);
+    if (!inUse(dragging.id, dragging.slot)) pick(dragging.id, dragging.slot);
   });
 
-  // Clicking a part of the page opens it on the docket
+  // Clicking a part of the page opens its step
   document.addEventListener('click', e => {
     const part = e.target.closest?.('.page-holder [data-part]');
-    if (part && ui?.holder.contains(part)) { select(part.dataset.part); ui.form.querySelector('textarea, .crop-box, .word, button')?.focus(); }
+    if (part && ui?.holder.contains(part)) select(part.dataset.part, true);
   });
   document.addEventListener('keydown', e => {
     if ((e.key === 'Enter' || e.key === ' ') && e.target.matches?.('.page-holder [data-part]')) { e.preventDefault(); e.target.click(); }
   });
 
   // ---- Dialogs ----
-  function showPhoto(id) {
-    FP.showPhoto(FP.item(story, id).data, 'Put it back', close => [['Main', 'photo1'], ['Second', 'photo2']].map(([label, slot]) =>
-      el('button.btn', { type: 'button', onclick: () => { close(); if (!inUse(id, slot)) pick(id, slot); } }, label)));
-  }
   function print() {
     FP.askPrint(work, {
-      overset, save: () => { saveNow(); syncPile(); },
-      goTo: id => { select(id); ui.form.querySelector('textarea, .crop-box, .word, button')?.focus(); },
+      overset, save: saveNow, goTo: id => select(id, true),
       print: () => { FP.goFullscreen(); FP.lock(work); leave(); FP.showPrinted(work); }
     });
   }
@@ -240,22 +218,24 @@
     d.addEventListener('close', () => { if (input.value.trim()) { work.line = input.value.trim(); saveNow(); } });
   }
 
-  // ---- Deadline clock ----
+  // ---- Deadline clock. Only in the bar once it has been started ----
   let warned = null;
+  function startClock() { work.clock.endsAt = Date.now() + work.clock.left; saveNow(); tickClock(); ui.clock.querySelector('button').focus(); }
   function tickClock() {
-    const c = work.clock, left = c.endsAt ? Math.max(0, c.endsAt - Date.now()) : c.left, state = left === 0 ? 'over' : c.endsAt ? 'on' : 'off';
+    const c = work.clock, left = c.endsAt ? Math.max(0, c.endsAt - Date.now()) : c.left;
+    const state = left === 0 ? 'over' : c.endsAt ? 'on' : left < FULL_CLOCK ? 'paused' : 'off';
     const secs = Math.ceil(left / 1000), time = `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`;
+    ui.clock.hidden = state === 'off';
     if (ui.clock.dataset.state !== state) {
       ui.clock.dataset.state = state;
-      const act = { off: 'Start clock', on: 'Stop clock', over: 'Reset clock' }[state];
       const hadFocus = ui.clock.contains(document.activeElement);
       ui.clock.replaceChildren(el('span', { role: 'timer' }), el('button.btn', { type: 'button', onclick: () => {
-        if (state === 'off') c.endsAt = Date.now() + c.left;
-        else if (state === 'on') { c.left = Math.max(0, c.endsAt - Date.now()); c.endsAt = null; }
-        else { c.left = 15 * 60 * 1000; c.endsAt = null; }
+        if (state === 'on') { c.left = Math.max(0, c.endsAt - Date.now()); c.endsAt = null; }
+        else if (state === 'over') { c.left = FULL_CLOCK; c.endsAt = null; }
+        else { startClock(); return; }
         saveNow(); tickClock();
-      } }, act));
-      if (hadFocus) ui.clock.querySelector('button').focus();
+      } }, { on: 'Stop', over: 'Clear' }[state] || 'Start'));
+      if (hadFocus) (state === 'off' ? document.querySelector('.bar .menu button') : ui.clock.querySelector('button')).focus();
       if (state === 'over') say('Deadline');
     }
     ui.clock.firstChild.textContent = state === 'over' ? 'Deadline' : time;

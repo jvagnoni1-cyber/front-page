@@ -130,6 +130,30 @@ window.frontPage = window.frontPage || {};
     open() { try { return localStorage.getItem(OPEN); } catch (e) { return null; } }
   };
 
+  // A button that opens a short list. items() gives [label, action, extra class] each time it opens.
+  FP.menu = function (label, items) {
+    const list = FP.el('div.menu-list', { hidden: true });
+    const btn = FP.el('button.btn', { type: 'button', 'aria-expanded': 'false', onclick: () => (list.hidden ? open() : close()) }, label);
+    const node = FP.el('div.menu', {}, btn, list);
+    const outside = e => { if (!node.contains(e.target)) close(); };
+    function close() { list.hidden = true; btn.setAttribute('aria-expanded', 'false'); document.removeEventListener('pointerdown', outside, true); }
+    function open() {
+      list.replaceChildren(...items().filter(Boolean).map(([text, act, extra]) =>
+        FP.el('button.menu-item' + (extra ? '.' + extra : ''), { type: 'button', onclick: () => { close(); btn.focus(); act(btn); } }, text)));
+      list.hidden = false; btn.setAttribute('aria-expanded', 'true');
+      document.addEventListener('pointerdown', outside, true);
+      list.firstChild.focus();
+    }
+    node.addEventListener('keydown', e => {
+      if (list.hidden) return;
+      const all = [...list.children], i = all.indexOf(document.activeElement);
+      if (e.key === 'Escape') { e.preventDefault(); close(); btn.focus(); }
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); all[(i + (e.key === 'ArrowDown' ? 1 : all.length - 1)) % all.length].focus(); }
+    });
+    node.addEventListener('focusout', e => { if (e.relatedTarget && !node.contains(e.relatedTarget)) close(); });
+    return node;
+  };
+
   // A plain modal. Returns the <dialog>; Esc closes it.
   FP.dialog = function (className, label, ...kids) {
     const d = FP.el('dialog.' + className, { 'aria-label': label }, ...kids);

@@ -4,7 +4,7 @@
   const el = FP.el;
   let draft = {};
 
-  FP.showStart = function () { draft = {}; FP.store.setOpen(null); show(storyStep); };
+  FP.showStart = function () { draft = {}; comparing = false; ticked = []; FP.store.setOpen(null); show(storyStep); };
 
   function show(step) {
     const app = document.getElementById('app');
@@ -27,29 +27,38 @@
           el('b', {}, s.title), el('span', {}, s.summary)))),
         !stories.length && el('p', {}, 'No stories found. Check that stories/story-1/story.js exists.'),
         FP.storyErrors.length > 0 && el('div.problems', {}, el('b', {}, 'These story files need fixing'), FP.storyErrors.map(m => el('p', {}, m))),
-        el('p.made-up', {}, 'Every person, place and outlet here is made up.')),
+        el('p.made-up', {}, 'Every person, place and outlet here is made up.'),
+        !FP.store.list().length && el('div.first-load', {}, loadProblems(), loadButton())),
       inProgress()
     ];
   }
 
-  // Saved pages: open, delete, tick to compare, or load more from project files
-  let ticked = [], loadNote = [];
-  function inProgress() {
-    const works = FP.store.list();
-    ticked = ticked.filter(id => works.some(w => w.id === id));
-    const when = t => new Date(t).toLocaleString('en-AU', { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
-    const again = () => show(storyStep);
-
+  // Saved pages. Ticks only show while choosing pages to compare.
+  let ticked = [], comparing = false, loadNote = [];
+  const again = () => show(storyStep);
+  function loadButton() {
     const file = el('input.sr-only', { type: 'file', id: 'load', multiple: true, accept: '.json,application/json', onchange: async () => {
       const { added, problems } = await FP.loadProjects([...file.files]);
       loadNote = problems;
-      if (FP.canCompare(added)) ticked = added.map(w => w.id);
+      if (FP.canCompare(added)) { ticked = added.map(w => w.id); comparing = true; }
       again();
-      document.getElementById('load').focus();
+      document.getElementById('load')?.focus();
     } });
-    const load = el('label.btn', {}, file, 'Load project files');
+    return el('label.btn', {}, file, 'Load project files');
+  }
+  function loadProblems() {
+    const note = loadNote; loadNote = [];
+    return note.length > 0 && el('div.problems', { role: 'alert' }, note.map(m => el('p', {}, m)));
+  }
 
-    const compare = el('button.btn.solid', { type: 'button', onclick: () => FP.openCompare(ticked.map(FP.store.load, FP.store)) }, 'Compare');
+  function inProgress() {
+    const works = FP.store.list();
+    if (!works.length) { comparing = false; return null; }
+    if (works.length < 2) comparing = false;
+    ticked = ticked.filter(id => works.some(w => w.id === id));
+    const when = t => new Date(t).toLocaleString('en-AU', { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+
+    const compare = el('button.btn.solid', { type: 'button', onclick: () => { const ids = ticked; ticked = []; comparing = false; FP.openCompare(ids.map(FP.store.load, FP.store)); } }, 'Compare');
     const boxes = [];
     const sync = () => {
       const story = ticked.length && works.find(w => w.id === ticked[0]).storyId;
@@ -58,25 +67,26 @@
     };
     const items = works.map(w => {
       const s = FP.stories[w.storyId], o = FP.outlet(w.outletId), name = `${s ? s.title : 'Story folder missing'}, ${o ? o.name : 'unknown outlet'}`;
-      const box = s && o && el('input', { type: 'checkbox', 'aria-label': `Compare ${w.headline.text.trim() || 'No headline yet'}, ${name}`, onchange: () => {
-        ticked = box.checked ? [...ticked, w.id] : ticked.filter(id => id !== w.id); sync();
-      } });
-      if (box) boxes.push({ box, w });
-      return el('li', {}, el('label.pick', {}, box || el('i'),
-        el('span', {}, el('b', {}, w.headline.text.trim() || 'No headline yet'), el('span', {}, name), el('span', {}, w.print ? 'Printed ' + when(w.print.at) : 'Saved ' + when(w.saved)))),
-        el('div.pair', {},
-          s && o && el('button.btn.small', { type: 'button', 'aria-label': 'Open ' + name, onclick: () => FP.openWork(w) }, 'Open'),
-          el('button.btn.small', { type: 'button', 'aria-label': 'Delete ' + name, onclick: () => FP.askDelete(w, again) }, 'Delete')));
+      const text = el('span', {}, el('b', {}, w.headline.text.trim() || 'No headline yet'), el('span', {}, name), el('span', {}, w.print ? 'Printed ' + when(w.print.at) : 'Saved ' + when(w.saved)));
+      if (comparing) {
+        const box = el('input', { type: 'checkbox', disabled: !(s && o), onchange: () => { ticked = box.checked ? [...ticked, w.id] : ticked.filter(id => id !== w.id); sync(); } });
+        if (s && o) boxes.push({ box, w });
+        return el('li', {}, el('label.pick', {}, box, text));
+      }
+      return el('li', {}, el('button.open', { type: 'button', disabled: !(s && o), onclick: () => FP.openWork(w) }, text),
+        el('button.quiet', { type: 'button', 'aria-label': 'Delete ' + name, onclick: () => FP.askDelete(w, again) }, 'Delete'));
     });
     sync();
-    const note = loadNote; loadNote = [];
+    const mode = on => () => { comparing = on; ticked = []; again(); document.querySelector(on ? '.tray input' : '.tray .pair button').focus(); };
     return el('section.sheet.tray', {},
-      el('h2', {}, 'Pages on this laptop'),
-      note.length > 0 && el('div.problems', { role: 'alert' }, note.map(m => el('p', {}, m))),
-      works.length ? el('p', {}, 'Tick 2 to 4 pages on the same story to compare them.') : el('p', {}, 'None yet.'),
-      works.length > 0 && el('ul', {}, items),
-      el('div.pair', {}, works.length > 1 && compare, load,
-        works.length > 0 && el('button.btn', { type: 'button', onclick: () => FP.askDelete(null, again) }, 'Delete my work')));
+      el('h2', {}, comparing ? 'Compare' : 'Pages on this laptop'),
+      loadProblems(),
+      comparing && el('p', {}, 'Tick 2 to 4 pages on the same story.'),
+      el('ul', {}, items),
+      comparing
+        ? el('div.pair', {}, compare, el('button.btn', { type: 'button', onclick: mode(false) }, 'Cancel'), loadButton())
+        : el('div.pair', {}, works.length > 1 && el('button.btn', { type: 'button', onclick: mode(true) }, 'Compare pages'), loadButton(),
+          el('button.btn', { type: 'button', onclick: () => FP.askDelete(null, again) }, 'Delete my work')));
   }
 
   function outletStep() {

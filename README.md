@@ -46,10 +46,15 @@ Print locks the page for good. To try another version, start a new page. On a sh
 
 ## Saving and comparing
 
+These are under **More** on a page.
+
 - **Save picture** makes a PNG of a printed page, 2000 by 2680 pixels. Browsers block this when the site is opened by double-clicking `index.html`. It works on GitHub Pages.
 - **Save project** makes a small `.json` file of a page, printed or not. It works either way. It includes the private line, which stays hidden in the app until the class has typed three words.
-- **Load project files**, on the start screen, adds pages from other laptops. Pick several files at once. Nothing already on the laptop is replaced.
-- Tick 2 to 4 pages on the same story, then **Compare**.
+
+On the start screen:
+
+- **Load project files** adds pages from other laptops. Pick several files at once. Nothing already on the laptop is replaced.
+- **Compare pages** puts 2 to 4 pages on the same story side by side.
 
 Every laptop needs the same stories. A project file stores which photo, quote or fact was used, not a copy of it.
 
