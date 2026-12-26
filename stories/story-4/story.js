@@ -20,7 +20,7 @@ frontPage.addStory({
   ],
 
   // file:   the name of the picture inside this story's "photos" folder
-  // needed: what the photo should show. Also read out by screen readers.
+  // needed: what the photo shows. Also read out by screen readers.
   photos: [
     { file: 'photo-01.jpg', needed: 'Wide shot from above. The bridge full of people at one end, and a line of stopped cars going back into the distance.' },
     { file: 'photo-02.jpg', needed: "Tight. A police officer's hand gripping the arm of a woman in her eighties. Her face is screwed up. Same moment as photo 3." },

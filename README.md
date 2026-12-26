@@ -32,9 +32,11 @@ If a story file has a typing mistake, the start screen names the file.
 
 Order does not matter. Everything is shuffled for each new page.
 
-### Swap a placeholder for a real photo
+### Swap a photo
 
-Save the real photo over the placeholder with the same name, such as `photo-01.jpg`. Or use any name and change `file`. JPG, PNG and WebP all work. About 1500 pixels on the long side is plenty.
+The photos were made with AI. The people in them do not exist. Photos 2 and 3 in every story show the same moment.
+
+To use your own, save it over the old one with the same name, such as `photo-01.jpg`. Or use any name and change `file`. JPG, PNG and WebP all work. About 1500 pixels on the long side is plenty.
 
 If students already have saved pages, add new items to the end of a list. Changing the order swaps what is on their pages.
 
@@ -70,4 +72,3 @@ In the browser on that laptop, and nowhere else. "Delete my work" removes it. Cl
 
 - `js`, `css`: the app
 - `fonts`: open-licensed fonts, with their licences
-- `tools/placeholders`: draws the placeholder photos. The site does not use it.

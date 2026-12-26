@@ -20,7 +20,7 @@ frontPage.addStory({
   ],
 
   // file:   the name of the picture inside this story's "photos" folder
-  // needed: what the photo should show. Also read out by screen readers.
+  // needed: what the photo shows. Also read out by screen readers.
   photos: [
     { file: 'photo-01.jpg', needed: 'Wide shot from the cliff. A dozen surfers waiting for a wave, and a long dark shape in the water to one side.' },
     { file: 'photo-02.jpg', needed: 'Telephoto from the beach. A fin right behind a surfer on her board. The lens makes them look almost touching. Same moment as photo 3.' },
@@ -30,8 +30,8 @@ frontPage.addStory({
     { file: 'photo-06.jpg', needed: 'Nell Harcourt in a hospital bed, leg bandaged from knee to ankle, giving a small wave.' },
     { file: 'photo-07.jpg', needed: 'The empty beach. A sign says it is closed. At the foot of the sign are flowers and a surfboard, left for a surfer who was killed last year.' },
     { file: 'photo-08.jpg', needed: 'A fishing boat at dawn. A man in waterproofs is putting bait on a very large hook.' },
-    { file: 'photo-09.jpg', needed: "A researcher leaning over the side of a boat, one hand resting on the shark's back, attaching a tag." },
-    { file: 'photo-10.jpg', needed: 'A small child on the sand hugging an inflatable shark that is bigger than she is.' }
+    { file: 'photo-09.jpg', needed: "A researcher leaning over the side of a boat, fixing a small tag to the shark's fin." },
+    { file: 'photo-10.jpg', needed: 'A small child on the sand hugging an inflatable shark twice the size of the child.' }
   ],
 
   quotes: [

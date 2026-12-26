@@ -27,7 +27,7 @@
           el('b', {}, s.title), el('span', {}, s.summary)))),
         !stories.length && el('p', {}, 'No stories found. Check that stories/story-1/story.js exists.'),
         FP.storyErrors.length > 0 && el('div.problems', {}, el('b', {}, 'These story files need fixing'), FP.storyErrors.map(m => el('p', {}, m))),
-        el('p.made-up', {}, 'Every person, place and outlet here is made up.'),
+        el('p.made-up', {}, 'Every person, place and outlet here is made up. The photos were made with AI.'),
         !FP.store.list().length && el('div.first-load', {}, loadProblems(), loadButton())),
       inProgress()
     ];

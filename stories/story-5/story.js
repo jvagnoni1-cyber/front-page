@@ -20,11 +20,11 @@ frontPage.addStory({
   ],
 
   // file:   the name of the picture inside this story's "photos" folder
-  // needed: what the photo should show. Also read out by screen readers.
+  // needed: what the photo shows. Also read out by screen readers.
   photos: [
-    { file: 'photo-01.jpg', needed: 'Wide shot of the park. Rows of tents under big old trees, apartment towers behind them.' },
+    { file: 'photo-01.jpg', needed: 'Wide shot of the park. A cluster of tents under big old trees, apartment towers behind them.' },
     { file: 'photo-02.jpg', needed: "From inside a tent, looking out. A council ranger's dark shape fills the doorway, holding a sheet of paper. Same moment as photo 3." },
-    { file: 'photo-03.jpg', needed: 'From outside. The ranger is crouching on the grass with a mug of tea, talking to the woman in the tent. The notice is in her other hand. Same moment as photo 2.' },
+    { file: 'photo-03.jpg', needed: "From outside. The ranger is crouching on the grass with a mug of tea, talking to the woman in the tent. The notice is in the ranger's other hand. Same moment as photo 2." },
     { file: 'photo-04.jpg', needed: 'Close-up of a man in his seventies with a white beard. He could be laughing or wincing.' },
     { file: 'photo-05.jpg', needed: 'Detail. An overflowing park bin, a broken chair and an empty bottle beside the path.' },
     { file: 'photo-06.jpg', needed: 'A girl of about five doing a drawing at a folding table, by the light of a camping lantern.' },

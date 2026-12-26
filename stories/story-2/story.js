@@ -20,16 +20,16 @@ frontPage.addStory({
   ],
 
   // file:   the name of the picture inside this story's "photos" folder
-  // needed: what the photo should show. Also read out by screen readers.
+  // needed: what the photo shows. Also read out by screen readers.
   photos: [
-    { file: 'photo-01.jpg', needed: 'Wide shot of the street at 2 am. Kebab shop sign glowing, a crowd on the footpath, several phones in the air.' },
+    { file: 'photo-01.jpg', needed: 'Wide shot of the street at 2 am. Kebab shop sign glowing on the wet road, a crowd on the footpath looking in.' },
     { file: 'photo-02.jpg', needed: 'Tight. Merrick, in a blazer, with one arm straight out. The other man is falling backwards. Nobody else in frame. Same moment as photo 3.' },
-    { file: 'photo-03.jpg', needed: 'From across the road. A young shop worker stands behind Merrick, against the door. He is between her and the man who is falling. Same moment as photo 2.' },
-    { file: 'photo-04.jpg', needed: 'Close-up of Merrick under a street light. Eyes down, jaw set, sauce on his collar.' },
+    { file: 'photo-03.jpg', needed: 'The whole scene. A young shop worker stands behind Merrick in the doorway. He is between her and the man who is falling. Same moment as photo 2.' },
+    { file: 'photo-04.jpg', needed: 'Close-up of Merrick under a street light. Eyes down, jaw set, a stain on his collar.' },
     { file: 'photo-05.jpg', needed: 'Detail. A dropped kebab on the footpath beside a sandwich board lying flat.' },
     { file: 'photo-06.jpg', needed: 'Merrick alone in the middle of a ring of people, every one of them holding up a phone.' },
     { file: 'photo-07.jpg', needed: 'Merrick in team colours, arms raised, in front of a full grandstand.' },
-    { file: 'photo-08.jpg', needed: 'Merrick crouching to talk to a line of small children in football boots.' },
+    { file: 'photo-08.jpg', needed: 'Merrick crouching with a football, talking to a group of small children in football boots.' },
     { file: 'photo-09.jpg', needed: 'Corey Blunt on his front step the next day, tape above one eye, holding a mug.' },
     { file: 'photo-10.jpg', needed: "The club's ground, empty. The gate is shut and a big poster of Merrick hangs beside it." }
   ],

@@ -20,12 +20,12 @@ frontPage.addStory({
   ],
 
   // file:   the name of the picture inside this story's "photos" folder
-  // needed: what the photo should show. Also read out by screen readers.
+  // needed: what the photo shows. Also read out by screen readers.
   photos: [
     { file: 'photo-01.jpg', needed: 'Wide shot from the headland at night. Hundreds of people on the beach, a bonfire, phone lights, the surf behind them.' },
-    { file: 'photo-02.jpg', needed: 'Tight, low, from behind the officer. A teenage boy has one arm up near her face. She is leaning back. Same moment as photo 3.' },
-    { file: 'photo-03.jpg', needed: 'Side on, a few steps back. The boy is handing the officer her cap, which the wind has blown off. Same moment as photo 2.' },
-    { file: 'photo-04.jpg', needed: 'Close-up of a teenage girl, 17, lit by torchlight. Mouth wide open, eyes shut. Could be singing, could be screaming.' },
+    { file: 'photo-02.jpg', needed: 'Tight, from behind the officer. A teenage boy has one arm stretched out towards her face. Same moment as photo 3.' },
+    { file: 'photo-03.jpg', needed: 'Side on, a few steps back. The boy is handing the officer her cap, which the wind has blown off. Both are smiling. Same moment as photo 2.' },
+    { file: 'photo-04.jpg', needed: 'A teenager in silhouette in front of the bonfire, both arms in the air. Could be dancing, could be calling for help.' },
     { file: 'photo-05.jpg', needed: 'Ground-level detail. Broken bottles, a crushed cup and one rubber thong half buried in the sand.' },
     { file: 'photo-06.jpg', needed: 'The surf club in daylight, the next morning. One front window smashed, a lifeguard tower on its side.' },
     { file: 'photo-07.jpg', needed: 'Two soaked teenagers in jeans sitting on the sand wrapped in foil blankets. A paramedic crouches beside them.' },
